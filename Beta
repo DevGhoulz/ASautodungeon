@@ -1,3 +1,226 @@
-queue_on_teleport([[
-    loadstring(game:HttpGet("https://cdn.luaprotect.dev/u/46d2ee/dmw9g5k4PxABnPg0"))()
-]])
+local players = game:GetService("Players")
+local coreGui = game:GetService("CoreGui")
+local virtualUser = game:GetService("VirtualUser")
+
+local player = players.LocalPlayer
+
+-- Attendre le personnage + leaderstats
+repeat
+    wait()
+until player and player.Character and player:FindFirstChild("leaderstats") and player.leaderstats:FindFirstChild("Level")
+
+local startLevel = player.leaderstats.Level.Value
+local startTime = tick()
+
+-- Nettoyer l'ancienne GUI si besoin
+if coreGui:FindFirstChild("LvlTrackerGui") then
+    coreGui.LvlTrackerGui:Destroy()
+end
+
+-- =========================
+-- GUI
+-- =========================
+local gui = Instance.new("ScreenGui")
+gui.Name = "LvlTrackerGui"
+gui.Parent = coreGui
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.ResetOnSpawn = false
+
+-- Frame principale (thème noir) - AGRANDIE
+local main = Instance.new("Frame")
+main.Name = "Main"
+main.Parent = gui
+main.BackgroundColor3 = Color3.fromRGB(22, 22, 24)
+main.BorderSizePixel = 0
+main.Position = UDim2.new(0.05, 0, 0.1, 0)
+main.Size = UDim2.new(0, 300, 0, 230)
+Instance.new("UICorner", main).CornerRadius = UDim.new(0, 8)
+
+local stroke = Instance.new("UIStroke", main)
+stroke.Color = Color3.fromRGB(45, 45, 50)
+stroke.Thickness = 1
+
+-- Header
+local header = Instance.new("Frame", main)
+header.BackgroundColor3 = Color3.fromRGB(30, 30, 34)
+header.BorderSizePixel = 0
+header.Position = UDim2.new(0, 0, 0, 0)
+header.Size = UDim2.new(1, 0, 0, 40)
+Instance.new("UICorner", header).CornerRadius = UDim.new(0, 8)
+
+local title = Instance.new("TextLabel", header)
+title.BackgroundTransparency = 1
+title.Position = UDim2.new(0, 14, 0, 0)
+title.Size = UDim2.new(1, -60, 1, 0)
+title.Font = Enum.Font.GothamBold
+title.Text = "Lvl Tracker"
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.TextSize = 18
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.TextYAlignment = Enum.TextYAlignment.Center
+
+-- Bouton fermer rouge
+local closeBtn = Instance.new("TextButton", header)
+closeBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+closeBtn.BorderSizePixel = 0
+closeBtn.Position = UDim2.new(1, -40, 0, 8)
+closeBtn.Size = UDim2.new(0, 26, 0, 26)
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.Text = "X"
+closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeBtn.TextSize = 14
+Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 4)
+closeBtn.MouseButton1Click:Connect(function()
+    gui:Destroy()
+end)
+
+-- Section "Levels gagnés"
+local section = Instance.new("Frame", main)
+section.BackgroundColor3 = Color3.fromRGB(28, 28, 32)
+section.BorderSizePixel = 0
+section.Position = UDim2.new(0, 12, 0, 52)
+section.Size = UDim2.new(1, -24, 0, 54)
+Instance.new("UICorner", section).CornerRadius = UDim.new(0, 6)
+
+local sectionLabel = Instance.new("TextLabel", section)
+sectionLabel.BackgroundTransparency = 1
+sectionLabel.Position = UDim2.new(0, 10, 0, 6)
+sectionLabel.Size = UDim2.new(1, -20, 0, 14)
+sectionLabel.Font = Enum.Font.Gotham
+sectionLabel.Text = "Levels gagnés"
+sectionLabel.TextColor3 = Color3.fromRGB(160, 160, 175)
+sectionLabel.TextSize = 11
+sectionLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+local levelValue = Instance.new("TextLabel", section)
+levelValue.BackgroundTransparency = 1
+levelValue.Position = UDim2.new(0, 10, 0, 22)
+levelValue.Size = UDim2.new(1, -20, 0, 26)
+levelValue.Font = Enum.Font.GothamBold
+levelValue.Text = "+0"
+levelValue.TextColor3 = Color3.fromRGB(80, 220, 120)
+levelValue.TextSize = 20
+levelValue.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Section "Temps écoulé"
+local timeSection = Instance.new("Frame", main)
+timeSection.BackgroundColor3 = Color3.fromRGB(28, 28, 32)
+timeSection.BorderSizePixel = 0
+timeSection.Position = UDim2.new(0, 12, 0, 114)
+timeSection.Size = UDim2.new(1, -24, 0, 54)
+Instance.new("UICorner", timeSection).CornerRadius = UDim.new(0, 6)
+
+local timeLabel = Instance.new("TextLabel", timeSection)
+timeLabel.BackgroundTransparency = 1
+timeLabel.Position = UDim2.new(0, 10, 0, 6)
+timeLabel.Size = UDim2.new(1, -20, 0, 14)
+timeLabel.Font = Enum.Font.Gotham
+timeLabel.Text = "Temps écoulé"
+timeLabel.TextColor3 = Color3.fromRGB(160, 160, 175)
+timeLabel.TextSize = 11
+timeLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+local timeValue = Instance.new("TextLabel", timeSection)
+timeValue.BackgroundTransparency = 1
+timeValue.Position = UDim2.new(0, 10, 0, 22)
+timeValue.Size = UDim2.new(1, -20, 0, 26)
+timeValue.Font = Enum.Font.GothamBold
+timeValue.Text = "0:00:00"
+timeValue.TextColor3 = Color3.fromRGB(255, 255, 255)
+timeValue.TextSize = 20
+timeValue.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Section Anti-AFK
+local afkSection = Instance.new("Frame", main)
+afkSection.BackgroundColor3 = Color3.fromRGB(28, 28, 32)
+afkSection.BorderSizePixel = 0
+afkSection.Position = UDim2.new(0, 12, 0, 176)
+afkSection.Size = UDim2.new(1, -24, 0, 42)
+Instance.new("UICorner", afkSection).CornerRadius = UDim.new(0, 6)
+
+local afkLabel = Instance.new("TextLabel", afkSection)
+afkLabel.BackgroundTransparency = 1
+afkLabel.Position = UDim2.new(0, 10, 0, 0)
+afkLabel.Size = UDim2.new(1, -80, 1, 0)
+afkLabel.Font = Enum.Font.Gotham
+afkLabel.Text = "Anti-AFK"
+afkLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+afkLabel.TextSize = 14
+afkLabel.TextXAlignment = Enum.TextXAlignment.Left
+afkLabel.TextYAlignment = Enum.TextYAlignment.Center
+
+-- Toggle (style image)
+local toggleBg = Instance.new("Frame", afkSection)
+toggleBg.BackgroundColor3 = Color3.fromRGB(80, 220, 120)
+toggleBg.BorderSizePixel = 0
+toggleBg.Position = UDim2.new(1, -58, 0.5, -11)
+toggleBg.Size = UDim2.new(0, 46, 0, 22)
+Instance.new("UICorner", toggleBg).CornerRadius = UDim.new(1, 0)
+
+local toggleKnob = Instance.new("Frame", toggleBg)
+toggleKnob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+toggleKnob.BorderSizePixel = 0
+toggleKnob.Position = UDim2.new(1, -20, 0, 2)
+toggleKnob.Size = UDim2.new(0, 18, 0, 18)
+Instance.new("UICorner", toggleKnob).CornerRadius = UDim.new(1, 0)
+
+-- =========================
+-- Logique Anti-AFK
+-- =========================
+local antiAfkEnabled = true
+
+toggleBg.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        antiAfkEnabled = not antiAfkEnabled
+        if antiAfkEnabled then
+            toggleBg.BackgroundColor3 = Color3.fromRGB(80, 220, 120)
+            toggleKnob.Position = UDim2.new(1, -20, 0, 2)
+            afkLabel.Text = "Anti-AFK"
+        else
+            toggleBg.BackgroundColor3 = Color3.fromRGB(60, 60, 65)
+            toggleKnob.Position = UDim2.new(0, 2, 0, 2)
+            afkLabel.Text = "Anti-AFK (off)"
+        end
+    end
+end)
+
+player.Idled:Connect(function()
+    if antiAfkEnabled then
+        virtualUser:CaptureController()
+        virtualUser:ClickButton2(Vector2.new())
+    end
+end)
+
+-- =========================
+-- Mise à jour Level + Temps
+-- =========================
+local function formatTime(seconds)
+    local h = math.floor(seconds / 3600)
+    local m = math.floor((seconds % 3600) / 60)
+    local s = math.floor(seconds % 60)
+    return string.format("%d:%02d:%02d", h, m, s)
+end
+
+local function updateUI()
+    -- Level
+    local ok, current = pcall(function()
+        return player.leaderstats.Level.Value
+    end)
+    if ok then
+        local gained = current - startLevel
+        levelValue.Text = (gained >= 0 and "+" or "") .. tostring(gained)
+        levelValue.TextColor3 = gained > 0 and Color3.fromRGB(80, 220, 120) or Color3.fromRGB(255, 255, 255)
+    end
+
+    -- Temps
+    timeValue.Text = formatTime(tick() - startTime)
+end
+
+updateUI()
+
+spawn(function()
+    while gui.Parent do
+        updateUI()
+        wait(0.5)
+    end
+end)
